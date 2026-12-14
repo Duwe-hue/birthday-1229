@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf7f0">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>生日快乐</title>
+<style>
+  :root{
+    --bg:#faf7f0;
+    --ink:#33403a;
+    --soft:#8a9a90;
+    --accent:#6d8f7b;
+    --gold:#c9a96a;
+    --line:rgba(109,143,123,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{height:100%}
+  body{
+    min-height:100vh;
+    min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 28%, #fffdf8 0%, #faf7f0 58%, #f0ebe0 100%);
+    color:var(--ink);
+    font-family:"Kaiti SC","STKaiti","KaiTi","楷体","Songti SC","Noto Serif SC",serif;
+    overflow:hidden;
+    overscroll-behavior:none;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+  }
+  button{font-family:inherit;touch-action:manipulation}
+  canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+  main{
+    position:fixed;inset:0;z-index:1;
+    height:100vh;height:100dvh;
+  }
+
+  .scene{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;
+    padding:calc(28px + env(safe-area-inset-top)) clamp(20px,6vw,34px) calc(28px + env(safe-area-inset-bottom));
+    opacity:0;pointer-events:none;
+    transition:opacity .45s ease;
+  }
+  .scene.active{opacity:1;pointer-events:auto;transition:opacity 1s ease .12s}
+
+  .eyebrow{
+    font-size:11px;letter-spacing:.3em;text-indent:.3em;color:var(--soft);
+    line-height:1.9;
+  }
+
+  .rule{
+    width:44px;height:1px;margin-top:24px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  }
+
+  /* ---------- 一、开场 ---------- */
+  #scene-open .eyebrow{margin-bottom:28px;opacity:0;animation:fadeUp 1.6s .3s forwards}
+  #scene-open h1{
+    font-weight:400;font-size:clamp(34px,10.5vw,54px);
+    line-height:1.72;letter-spacing:.14em;text-indent:.14em;
+    color:#2e3a34;
+  }
+  #scene-open h1.date{font-size:clamp(25px,7.4vw,40px);letter-spacing:.1em;text-indent:.1em}
+  #scene-open h1 span{display:block;opacity:0;animation:fadeUp 1.8s forwards}
+  #scene-open h1 span:first-child{animation-delay:.9s}
+  #scene-open h1 span:last-child{animation-delay:1.6s}
+  #scene-open .rule{opacity:0;animation:fadeUp 1.4s 2s forwards}
+  #countdown{
+    margin-top:16px;font-size:12px;letter-spacing:.26em;text-indent:.26em;
+    color:var(--soft);min-height:1.6em;opacity:0;animation:fadeUp 1.4s 2.15s forwards;
+  }
+
+  .btn{
+    appearance:none;background:transparent;border:1px solid var(--line);
+    color:var(--accent);font-size:15px;
+    letter-spacing:.34em;text-indent:.34em;
+    padding:13px 32px;border-radius:999px;cursor:pointer;
+    transition:background .4s,border-color .4s,transform .2s,opacity .6s;
+  }
+  .btn:hover{background:rgba(109,143,123,.08);border-color:var(--accent)}
+  .btn:active{transform:scale(.97)}
+  #startBtn{margin-top:42px;opacity:0;animation:fadeUp 1.4s 2.5s forwards}
+
+  /* ---------- 二、情书 ---------- */
+  #letterBox{
+    width:100%;max-width:22em;min-height:46vh;
+    display:flex;flex-direction:column;justify-content:center;gap:.4em;
+  }
+  .line{
+    font-size:clamp(17px,4.7vw,20px);
+    line-height:2;letter-spacing:.07em;
+    color:#3a4a42;text-align:left;
+  }
+  .caret{
+    display:inline-block;width:1px;height:1.02em;
+    background:var(--accent);margin-left:2px;
+    vertical-align:-.14em;
+    animation:blink 1.05s steps(1) infinite;
+  }
+  .hint{
+    position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));
+    font-size:11px;letter-spacing:.3em;text-indent:.3em;color:var(--soft);
+    opacity:0;transition:opacity .8s;
+  }
+  .hint.show{opacity:1;animation:breathe 3.2s ease-in-out infinite}
+
+  /* ---------- 三、纸船 ---------- */
+  #scene-game .eyebrow{margin-bottom:8px}
+  #fortune{
+    width:100%;max-width:23em;min-height:6.6em;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px 0;
+  }
+  #fortune span{
+    font-size:clamp(15px,4.3vw,17.5px);
+    line-height:1.95;letter-spacing:.06em;color:var(--ink);
+    opacity:0;transform:translateY(6px);
+    transition:opacity .7s ease,transform .7s ease;
+  }
+  #fortune span.show{opacity:1;transform:none}
+
+  #boats{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    gap:18px 6px;
+    width:min(320px,82vw);
+    margin:4px 0 14px;
+  }
+  .boat{
+    appearance:none;background:none;border:0;padding:4px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    animation:bob 5s ease-in-out infinite;
+    transition:transform .3s;
+  }
+  .boat:nth-child(2n){animation-duration:6.4s;animation-delay:-1.2s}
+  .boat:nth-child(3n){animation-duration:5.7s;animation-delay:-2.3s}
+  .boat svg{
+    width:100%;max-width:62px;height:auto;
+    filter:drop-shadow(0 5px 7px rgba(109,143,123,.13));
+  }
+  .boat:active{transform:scale(.92)}
+  .boat.pop{animation:pop .55s ease forwards;pointer-events:none}
+
+  #toEnd{margin-top:2px;opacity:0;pointer-events:none}
+  #toEnd.show{opacity:1;pointer-events:auto;animation:fadeUp .9s forwards}
+
+  /* ---------- 四、结尾 ---------- */
+  #scene-end h2{
+    font-weight:400;font-size:clamp(26px,7.6vw,38px);
+    line-height:1.9;letter-spacing:.1em;text-indent:.1em;
+    color:#2e3a34;
+  }
+  #scene-end h2 span{color:var(--accent)}
+  #scene-end .meta{
+    margin-top:22px;font-size:11px;letter-spacing:.3em;text-indent:.3em;
+    color:var(--soft);
+  }
+  #scene-end .sign{
+    margin-top:38px;font-size:15px;letter-spacing:.16em;color:var(--accent);
+  }
+  #scene-end .again{
+    margin-top:54px;font-size:11px;letter-spacing:.26em;text-indent:.26em;
+    color:var(--soft);opacity:.85;
+  }
+
+  /* ---------- 音乐按钮 ---------- */
+  #musicBtn{
+    position:fixed;z-index:5;
+    top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));
+    width:42px;height:42px;border-radius:50%;
+    border:1px solid var(--line);
+    background:rgba(255,253,248,.55);
+    color:var(--accent);font-size:17px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:opacity .4s,color .4s;
+    backdrop-filter:blur(4px);
+    -webkit-backdrop-filter:blur(4px);
+  }
+  #musicBtn::after{
+    content:"";position:absolute;inset:-1px;border-radius:50%;
+    border:1px solid var(--accent);
+    animation:ring 3.4s ease-out infinite;
+    pointer-events:none;
+  }
+  #musicBtn.off{opacity:.45}
+  #musicBtn.off::after{display:none}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes pop{0%{transform:scale(1);opacity:1}45%{transform:scale(1.28) rotate(5deg)}100%{transform:scale(1.5) rotate(8deg);opacity:0}}
+  @keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.65);opacity:0}}
+
+  @media (prefers-reduced-motion: reduce){
+    *{
+      animation-duration:.001s !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001s !important;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button id="musicBtn" type="button" aria-label="开关音乐" aria-pressed="true">♪</button>
+
+<main>
+  <!-- 一、开场 -->
+  <section id="scene-open" class="scene active">
+    <p class="eyebrow" id="dateText"></p>
+    <h1><span id="openLine1">今天</span><span id="openLine2">是你的日子</span></h1>
+    <div class="rule"></div>
+    <p id="countdown"></p>
+    <button class="btn" id="startBtn" type="button">打开祝福</button>
+  </section>
+
+  <!-- 二、情书 -->
+  <section id="scene-letter" class="scene">
+    <div id="letterBox"></div>
+    <p class="hint" id="letterHint">轻触屏幕，继续</p>
+  </section>
+
+  <!-- 三、纸船 -->
+  <section id="scene-game" class="scene">
+    <p class="eyebrow" id="gameEyebrow">六只纸船，装着今天的运气</p>
+    <div id="fortune"><span id="fortuneText"></span></div>
+    <div id="boats"></div>
+    <button class="btn" id="toEnd" type="button" hidden>都收下啦</button>
+  </section>
+
+  <!-- 四、结尾 -->
+  <section id="scene-end" class="scene">
+    <h2>生日快乐，<br><span id="endName">同学</span>。</h2>
+    <p class="meta" id="endMeta"></p>
+    <p class="sign">—— <span id="endSender">你的朋友</span></p>
+    <p class="again">这一页，会一直在这里。</p>
+  </section>
+</main>
+
+<script>
+/* =========================================================
+   想改内容，只改下面这个 CONFIG 就行，不用动其它代码。
+   ========================================================= */
+const CONFIG = {
+  // ↓ 她的名字 / 昵称
+  name: "同学",
+  // ↓ 你的落款
+  sender: "你的朋友",
+  // ↓ 生日（农历冬月廿一，对应 2026-12-29）
+  birthday: "2026-12-29",
+  dateLabel: "农历冬月廿一 · 2026.12.29",
+
+  // ↓ 打字机情书，一行一句，顺序出现
+  letter: [
+    "认识你，",
+    "算是今年挺不错的一件事。",
+    "你身上有种让人放松的本事——",
+    "好像有你在，事情就不会太糟。",
+    "所以今天，就简单说一句：",
+    "生日快乐。",
+    "愿你想要的，都在慢慢靠近。",
+  ],
+
+  // ↓ 每只纸船里的一句话，点破后显示
+  fortunes: [
+    "愿你一夜暴富，从此最大的烦恼是——钱太多，不知道怎么花。",
+    "愿你以后的每一年，都比上一年更自由一点。",
+    "愿你熬夜，都是因为玩得太开心。",
+    "愿你吃到所有想吃的东西，并且不会胖。",
+    "愿你一直被真心对待，也一直有底气说“不”。",
+    "愿你许的愿，都能悄悄实现。",
+  ],
+
+  music: true, // 八音盒版生日歌，首次点击时开始
+};
+/* ========================================================= */
+
+const $ = (s) => document.querySelector(s);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scenes = document.querySelectorAll(".scene");
+let current = "scene-open";
+let musicOn = CONFIG.music;
+let entered = false;
+
+/* ---------- 场景切换 ---------- */
+function go(id){
+  if (current === id) return;
+  if (current === "scene-letter") clearLetter();
+  scenes.forEach(s => s.classList.toggle("active", s.id === id));
+  current = id;
+  if (id === "scene-end") setMode("petal");
+}
+
+/* ---------- 日期 ---------- */
+(function initDate(){
+  const bd = new Date(CONFIG.birthday + "T00:00:00");
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = Math.round((bd - today) / 86400000);
+  const m = bd.getMonth() + 1;
+  const d = bd.getDate();
+
+  $("#dateText").textContent = CONFIG.dateLabel;
+  $("#endMeta").textContent = CONFIG.dateLabel;
+  $("#endName").textContent = CONFIG.name;
+  $("#endSender").textContent = CONFIG.sender;
+
+  const l1 = $("#openLine1"), l2 = $("#openLine2"), cd = $("#countdown");
+
+  if (days === 0){
+    l1.textContent = "今天";
+    l2.textContent = "是你的日子";
+    cd.textContent = "就是今天";
+  } else {
+    l1.textContent = m + " 月 " + d + " 日";
+    l2.textContent = "是你的日子";
+    $("#scene-open h1").classList.add("date");
+    cd.textContent = days > 0 ? "还有 " + days + " 天" : "生日快乐";
+  }
+})();
+
+/* ---------- 开始 ---------- */
+$("#startBtn").addEventListener("click", () => {
+  if (entered) return;
+  entered = true;
+  ensureAudio();
+  if (musicOn) startMusic();
+  go("scene-letter");
+  startLetter();
+});
+
+/* ---------- 打字机情书 ---------- */
+const letterBox = $("#letterBox");
+const letterHint = $("#letterHint");
+const letter = { idx: 0, typing: false, finishNow: false, done: false, gen: 0, typeTimer: null, nextTimer: null };
+
+function startLetter(){
+  letter.gen++;
+  letter.idx = 0; letter.typing = false; letter.finishNow = false; letter.done = false;
+  clearTimeout(letter.typeTimer); clearTimeout(letter.nextTimer);
+  letterBox.innerHTML = "";
+  letterHint.classList.remove("show");
+  letter.nextTimer = setTimeout(typeLine, 450);
+}
+
+function clearLetter(){
+  letter.gen++;
+  clearTimeout(letter.typeTimer); clearTimeout(letter.nextTimer);
+  letter.typing = false;
+}
+
+function typeLine(){
+  if (letter.idx >= CONFIG.letter.length){ finishLetter(); return; }
+
+  const gen = letter.gen;
+  const text = CONFIG.letter[letter.idx];
+  const p = document.createElement("p");
+  p.className = "line";
+  letterBox.appendChild(p);
+
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  p.appendChild(caret);
+
+  letter.typing = true;
+  letter.finishNow = false;
+  let i = 0;
+
+  function finish(){
+    if (gen !== letter.gen) return;
+    clearTimeout(letter.typeTimer);
+    p.textContent = text;
+    letter.typing = false;
+    letter.idx++;
+    if (letter.idx >= CONFIG.letter.length) finishLetter();
+    else letter.nextTimer = setTimeout(typeLine, 700);
+  }
+
+  if (reduceMotion){ finish(); return; }
+
+  function step(){
+    if (gen !== letter.gen) return;
+    if (letter.finishNow || i >= text.length){ finish(); return; }
+    const ch = text[i++];
+    p.textContent = text.slice(0, i);
+    p.appendChild(caret);
+    letter.typeTimer = setTimeout(step, "，。：—…".includes(ch) ? 240 : 55);
+  }
+  step();
+}
+
+function finishLetter(){
+  letter.typing = false;
+  letter.done = true;
+  letterHint.classList.add("show");
+}
+
+$("#scene-letter").addEventListener("click", () => {
+  if (letter.done){ go("scene-game"); return; }
+  if (letter.typing){ letter.finishNow = true; return; }
+  clearTimeout(letter.nextTimer);
+  typeLine();
+});
+
+/* ---------- 纸船 ---------- */
+const boatsEl = $("#boats");
+const fortuneText = $("#fortuneText");
+let popped = 0;
+
+const BOAT_SVG = `
+<svg viewBox="0 0 90 74" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M22 46 L45 14 L68 46 Z" fill="rgba(109,143,123,.10)" stroke="#6d8f7b" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M45 14 L45 46" stroke="#c9a96a" stroke-width="1.2" stroke-dasharray="2.5 4"/>
+  <path d="M8 50 H82 L68 66 H22 Z" fill="rgba(109,143,123,.14)" stroke="#6d8f7b" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M8 50 H82" stroke="#c9a96a" stroke-width="1.2"/>
+</svg>`;
+
+(function buildBoats(){
+  const cn = ["零","一","二","三","四","五","六","七","八","九","十"];
+  $("#gameEyebrow").textContent =
+    (cn[CONFIG.fortunes.length] || CONFIG.fortunes.length) + "只纸船，装着今天的运气";
+
+  fortuneText.textContent = "点破一只纸船，看看它藏着什么";
+  fortuneText.classList.add("show");
+
+  CONFIG.fortunes.forEach((text, idx) => {
+    const b = document.createElement("button");
+    b.className = "boat";
+    b.type = "button";
+    b.setAttribute("aria-label", "纸船 " + (idx + 1));
+    b.innerHTML = BOAT_SVG;
+    b.addEventListener("click", () => {
+      if (b.classList.contains("pop")) return;
+      b.classList.add("pop");
+      showFortune(text);
+      popped++;
+      if (popped === CONFIG.fortunes.length){
+        const btn = $("#toEnd");
+        setTimeout(() => {
+          btn.hidden = false;
+          requestAnimationFrame(() => btn.classList.add("show"));
+        }, 420);
+      }
+    });
+    boatsEl.appendChild(b);
+  });
+})();
+
+function showFortune(text){
+  fortuneText.classList.remove("show");
+  void fortuneText.offsetWidth; // 强制重排，让淡入动画每次都能触发
+  fortuneText.textContent = text;
+  fortuneText.classList.add("show");
+}
+
+$("#toEnd").addEventListener("click", () => go("scene-end"));
+
+/* ---------- 八音盒 ---------- */
+let actx = null, master = null, musicTimer = null;
+let voices = [];
+const NOTE = { G4:392.00, A4:440.00, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99 };
+const BEAT = 0.62;
+const LOOP_GAP = 2.8; // 两遍之间留白（秒）
+/* 3/4 拍的《生日快乐》，以八分音符起拍 */
+const MELODY = [
+  ["G4",.75],["G4",.25],["A4",1],["G4",1],["C5",1],["B4",2],
+  ["G4",.75],["G4",.25],["A4",1],["G4",1],["D5",1],["C5",2],
+  ["G4",.75],["G4",.25],["G5",1],["E5",1],["C5",1],["B4",1],["A4",2],
+  ["F5",.75],["F5",.25],["E5",1],["C5",1],["D5",1],["C5",2],
+];
+
+function ensureAudio(){
+  try {
+    if (!actx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.0001;
+      master.connect(actx.destination);
+    }
+    if (actx.state === "suspended") actx.resume();
+  } catch (e) { /* 静默失败，不影响页面 */ }
+}
+
+function bell(freq, t, beats){
+  if (!actx || !master) return;
+  const dur = beats * BEAT;
+  const layers = [
+    { mul: 1,   gain: 0.080, tail: 1.20 },
+    { mul: 0.5, gain: 0.016, tail: 0.70 },
+    { mul: 2,   gain: 0.022, tail: 0.85 },
+    { mul: 3,   gain: 0.007, tail: 0.55 },
+  ];
+  for (const L of layers){
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = "sine";
+    o.frequency.value = freq * L.mul;
+    o.connect(g);
+    g.connect(master);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(L.gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + L.tail);
+    o.start(t);
+    o.stop(t + dur + L.tail + 0.05);
+    voices.push(o);
+    o.onended = () => {
+      const k = voices.indexOf(o);
+      if (k > -1) voices.splice(k, 1);
+    };
+  }
+}
+
+function playMelody(){
+  if (!musicOn || !actx) return;
+  let t = actx.currentTime + 0.2;
+  for (const [n, b] of MELODY){
+    bell(NOTE[n], t, b);
+    t += b * BEAT;
+  }
+  clearTimeout(musicTimer);
+  musicTimer = setTimeout(playMelody, (t - actx.currentTime) * 1000 + LOOP_GAP * 1000);
+}
+
+function startMusic(){
+  ensureAudio();
+  if (!actx || !master) return;
+  master.gain.cancelScheduledValues(actx.currentTime);
+  master.gain.setTargetAtTime(0.85, actx.currentTime, 0.15);
+  clearTimeout(musicTimer);
+  playMelody();
+}
+
+function stopMusic(){
+  clearTimeout(musicTimer);
+  if (!actx || !master) return;
+  master.gain.cancelScheduledValues(actx.currentTime);
+  master.gain.setTargetAtTime(0.0001, actx.currentTime, 0.12);
+  setTimeout(() => {
+    if (musicOn) return;
+    voices.forEach(o => { try { o.stop(); } catch (e) {} });
+    voices = [];
+  }, 700);
+}
+
+$("#musicBtn").addEventListener("click", () => {
+  musicOn = !musicOn;
+  $("#musicBtn").classList.toggle("off", !musicOn);
+  $("#musicBtn").setAttribute("aria-pressed", String(musicOn));
+  if (musicOn) startMusic();
+  else stopMusic();
+});
+if (!musicOn) $("#musicBtn").classList.add("off");
+$("#musicBtn").setAttribute("aria-pressed", String(musicOn));
+
+/* ---------- 背景粒子 ---------- */
+const canvas = $("#bg");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0, parts = [], mode = "firefly", last = performance.now();
+
+/* 预渲染一枚暖金色光点，避免逐帧 shadowBlur 拖慢手机 */
+const glowCanvas = document.createElement("canvas");
+glowCanvas.width = glowCanvas.height = 64;
+(function makeGlow(){
+  const g = glowCanvas.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,246,220,1)");
+  grd.addColorStop(0.22, "rgba(233,205,150,.9)");
+  grd.addColorStop(0.55, "rgba(201,169,106,.28)");
+  grd.addColorStop(1, "rgba(201,169,106,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+})();
+
+function resize(){
+  W = window.innerWidth;
+  H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function makeFirefly(spread){
+  return {
+    x: Math.random() * W,
+    y: spread ? Math.random() * H : H + 20 + Math.random() * 90,
+    r: 0.9 + Math.random() * 1.7,
+    vy: -(5 + Math.random() * 9) / 60,
+    phase: Math.random() * Math.PI * 2,
+    spin: 0.4 + Math.random() * 0.9,
+    a: 0.3 + Math.random() * 0.5,
+  };
+}
+
+function makePetal(spread){
+  const colors = ["242,201,207", "236,214,200", "233,213,214", "246,233,216"];
+  return {
+    x: Math.random() * W,
+    y: spread ? Math.random() * H : -20 - Math.random() * 140,
+    w: 5 + Math.random() * 6,
+    h: 3 + Math.random() * 3.5,
+    vy: 16 + Math.random() * 26,
+    sway: Math.random() * Math.PI * 2,
+    rot: Math.random() * Math.PI * 2,
+    vr: (Math.random() - 0.5) * 1.4,
+    c: colors[(Math.random() * colors.length) | 0],
+    a: 0.55 + Math.random() * 0.4,
+  };
+}
+
+function setMode(m){
+  mode = m;
+  parts = [];
+  const n = m === "petal" ? 34 : 40;
+  for (let i = 0; i < n; i++) parts.push(m === "petal" ? makePetal(true) : makeFirefly(true));
+  if (reduceMotion) { last = performance.now(); step(last); }
+}
+
+function step(now){
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  const t = now / 1000;
+  ctx.clearRect(0, 0, W, H);
+
+  if (mode === "firefly"){
+    for (const f of parts){
+      f.y += f.vy * 60 * dt;
+      if (f.y < -24){ Object.assign(f, makeFirefly(false)); continue; }
+      const x = f.x + Math.sin(t * f.spin + f.phase) * 14;
+      const glow = 0.55 + 0.45 * Math.sin(t * 1.6 + f.phase);
+      const size = f.r * 9;
+      ctx.globalAlpha = Math.min(1, f.a * glow);
+      ctx.drawImage(glowCanvas, x - size / 2, f.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    for (const p of parts){
+      p.sway += dt * 0.9;
+      p.y += p.vy * dt;
+      p.x += Math.sin(p.sway) * 0.35;
+      p.rot += p.vr * dt;
+      if (p.y > H + 24 || p.x < -40 || p.x > W + 40){
+        Object.assign(p, makePetal(false));
+        continue;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.w, p.h, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + p.c + "," + p.a.toFixed(2) + ")";
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  if (!reduceMotion) requestAnimationFrame(step);
+}
+
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    resize();
+    setMode(mode);
+  }, 160);
+});
+
+resize();
+setMode("firefly");
+if (!reduceMotion) requestAnimationFrame(step);
+</script>
+<noscript><p style="padding:2em;text-align:center">这个页面需要开启 JavaScript 才能看到。</p></noscript>
+</body>
+</html>
